@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="College demonstration interface for CVIAN multimodal damage classification and spatial results.">
+  <title>GeoFusion | CVIAN damage assessment</title>
+  <style>
+    /* Hallmark · shape: app screen · theme: field-notes · scope: app · v2.0.0 */
+    /* Critique: keep model evidence primary; distinguish saved predictions from live inference. */
+    :root {
+      color-scheme: light;
+      --font-body: "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+      --color-paper: oklch(97% 0.012 88);
+      --color-paper-2: oklch(94% 0.018 88);
+      --color-paper-3: oklch(90% 0.025 88);
+      --color-ink: oklch(24% 0.025 247);
+      --color-muted: oklch(49% 0.025 247);
+      --color-rule: oklch(82% 0.018 88);
+      --color-accent: oklch(47% 0.095 153);
+      --color-accent-ink: oklch(98% 0.01 145);
+      --color-focus: oklch(54% 0.15 153);
+      --color-minor: oklch(49% 0.12 150);
+      --color-minor-wash: oklch(94% 0.04 150);
+      --color-moderate: oklch(61% 0.14 67);
+      --color-moderate-wash: oklch(96% 0.04 78);
+      --color-severe: oklch(52% 0.16 31);
+      --color-severe-wash: oklch(95% 0.035 32);
+      --color-positive: oklch(42% 0.1 150);
+      --color-negative: oklch(49% 0.16 30);
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 24px;
+      --space-6: 32px;
+      --space-7: 48px;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --container: 1440px;
+      --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { overflow-x: clip; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--color-paper);
+      color: var(--color-ink);
+      font-family: var(--font-body);
+      font-size: 15px;
+      line-height: 1.5;
+      font-synthesis: none;
+    }
+    button, input, select { font: inherit; }
+    button, select, input { color: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+      outline: 3px solid var(--color-focus);
+      outline-offset: 2px;
+    }
+    img { max-width: 100%; }
+    [hidden] { display: none !important; }
+    ::selection { color: var(--color-accent-ink); background: var(--color-accent); }
+    ::-webkit-scrollbar-thumb { background: var(--color-rule); }
+    ::-webkit-scrollbar-track { background: var(--color-paper-2); }
+    * { scrollbar-color: var(--color-rule) var(--color-paper-2); caret-color: var(--color-accent); }
+    .app-shell { min-height: 100vh; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--color-paper);
+      border-bottom: 1px solid var(--color-rule);
+    }
+    .topbar-inner, .page, .footer-inner {
+      width: min(var(--container), calc(100% - 48px));
+      margin-inline: auto;
+    }
+    .topbar-inner {
+      min-height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-5);
+    }
+    .brand {
+      display: inline-flex;
+      align-items: baseline;
+      gap: var(--space-2);
+      text-decoration: none;
+      color: var(--color-ink);
+      white-space: nowrap;
+    }
+    .brand strong { font-size: 17px; letter-spacing: -0.035em; }
+    .brand span { color: var(--color-muted); font-size: 13px; }
+    .top-meta { color: var(--color-muted); font-size: 13px; text-align: right; }
+    .tabs {
+      display: flex;
+      gap: var(--space-1);
+      overflow-x: auto;
+      border-top: 1px solid var(--color-rule);
+      scrollbar-width: thin;
+    }
+    .tabs-inner {
+      width: min(var(--container), calc(100% - 48px));
+      display: flex;
+      gap: var(--space-1);
+      margin-inline: auto;
+    }
+    .tab {
+      flex: 0 0 auto;
+      min-height: 44px;
+      padding: var(--space-2) var(--space-3);
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: var(--color-muted);
+      cursor: pointer;
+      text-align: left;
+    }
+    .tab:hover { color: var(--color-ink); background: var(--color-paper-2); }
+    .tab:active { background: var(--color-paper-3); }
+    .tab[aria-selected="true"] {
+      color: var(--color-ink);
+      border-bottom-color: var(--color-accent);
+      font-weight: 650;
+    }
+    main { padding: var(--space-5) 0 var(--space-7); }
+    .page { display: grid; gap: var(--space-5); }
+    .page-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: var(--space-5);
+      padding-bottom: var(--space-4);
+      border-bottom: 1px solid var(--color-rule);
+    }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { margin-bottom: var(--space-1); font-size: clamp(26px, 3vw, 36px); line-height: 1.08; letter-spacing: -0.04em; text-wrap: balance; }
+    h2 { margin-bottom: var(--space-3); font-size: 20px; line-height: 1.2; letter-spacing: -0.025em; }
+    h3 { margin-bottom: var(--space-2); font-size: 16px; line-height: 1.25; }
+    .page-heading p { margin: 0; color: var(--color-muted); max-width: 64ch; }
+    .section-note { color: var(--color-muted); font-size: 13px; }
+    .grid-2 { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); gap: 20px; }
+    .grid-even { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    .well {
+      min-width: 0;
+      padding: 20px;
+      background: var(--color-paper-2);
+      border-radius: var(--radius-md);
+    }
+    .well.plain { background: transparent; border-top: 1px solid var(--color-rule); border-radius: 0; padding: var(--space-4) 0 0; }
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-block: 1px solid var(--color-rule);
+    }
+    .kpi {
+      min-width: 0;
+      padding: var(--space-4) 20px;
+      border-right: 1px solid var(--color-rule);
+    }
+    .kpi:first-child { padding-left: 0; }
+    .kpi:last-child { border-right: 0; }
+    .kpi strong { display: block; font-size: clamp(24px, 3vw, 34px); letter-spacing: -0.045em; font-variant-numeric: tabular-nums; line-height: 1.05; }
+    .kpi span { display: block; margin-top: var(--space-2); color: var(--color-muted); font-size: 13px; }
+    .result-line { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--color-rule); }
+    .result-line:last-child { border-bottom: 0; }
+    .result-line strong { font-variant-numeric: tabular-nums; }
+    .score-list { display: grid; gap: var(--space-3); }
+    .score-row { display: grid; grid-template-columns: minmax(112px, 1fr) 2fr 52px; gap: var(--space-3); align-items: center; min-width: 0; }
+    .score-label { min-width: 0; overflow-wrap: break-word; font-size: 13px; }
+    .score-track { height: 8px; background: var(--color-paper-3); border-radius: 99px; overflow: hidden; }
+    .score-fill { height: 100%; width: var(--score); background: var(--bar-color, var(--color-accent)); border-radius: inherit; }
+    .score-value { text-align: right; font-family: var(--font-mono); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .legend-row { display: flex; flex-wrap: wrap; gap: var(--space-3); color: var(--color-muted); font-size: 13px; }
+    .class-mark { display: inline-flex; align-items: center; gap: var(--space-2); }
+    .class-mark::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--mark); }
+    .class-minor { --mark: var(--color-minor); }
+    .class-moderate { --mark: var(--color-moderate); }
+    .class-severe { --mark: var(--color-severe); }
+    .notice {
+      padding: var(--space-3);
+      border: 1px solid var(--color-rule);
+      border-radius: var(--radius-sm);
+      background: var(--color-paper-2);
+      color: var(--color-muted);
+      font-size: 13px;
+    }
+    .notice strong { color: var(--color-ink); }
+    .button {
+      min-height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-2);
+      padding: var(--space-2) var(--space-3);
+      border: 1px solid var(--color-accent);
+      border-radius: var(--radius-sm);
+      background: var(--color-accent);
+      color: var(--color-accent-ink);
+      cursor: pointer;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+    .button:hover { filter: brightness(0.94); }
+    .button:active { transform: translateY(1px); }
+    .button.secondary { background: transparent; color: var(--color-ink); border-color: var(--color-rule); }
+    .button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); }
+    .field { display: grid; gap: var(--space-1); min-width: 180px; }
+    .field label { color: var(--color-muted); font-size: 13px; }
+    .field select, .field input[type="search"], .file-input {
+      width: 100%;
+      min-height: 40px;
+      padding: var(--space-2) var(--space-3);
+      border: 1px solid var(--color-rule);
+      border-radius: var(--radius-sm);
+      background: var(--color-paper);
+    }
+    .table-wrap { width: 100%; overflow-x: auto; border-top: 1px solid var(--color-rule); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    th, td { padding: var(--space-3); text-align: left; border-bottom: 1px solid var(--color-rule); white-space: nowrap; }
+    th { color: var(--color-muted); font-weight: 600; }
+    td.num, th.num { text-align: right; }
+    tbody tr:hover { background: var(--color-paper-2); }
+    .model-name { white-space: normal; min-width: 250px; }
+    .tag { display: inline-flex; align-items: center; padding: var(--space-1) var(--space-2); border-radius: 99px; background: var(--color-paper-2); color: var(--color-muted); font-size: 12px; white-space: nowrap; }
+    .tag.best { background: var(--color-minor-wash); color: var(--color-positive); }
+    .prediction-layout { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 20px; }
+    .upload-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+    .upload-slot { min-width: 0; min-height: 150px; display: grid; align-content: center; justify-items: start; gap: var(--space-2); padding: var(--space-3); border: 1px dashed var(--color-rule); border-radius: var(--radius-sm); background: var(--color-paper); }
+    .upload-slot img { width: 100%; max-height: 210px; object-fit: contain; }
+    .upload-slot label { font-weight: 600; }
+    .upload-slot input { max-width: 100%; font-size: 12px; }
+    .prob-list { display: grid; gap: var(--space-3); }
+    .prob-row { display: grid; grid-template-columns: 132px minmax(0, 1fr) 58px; gap: var(--space-2); align-items: center; }
+    .prob-track { height: 12px; overflow: hidden; border-radius: 99px; background: var(--color-paper-3); }
+    .prob-fill { height: 100%; width: var(--prob); background: var(--prob-color); border-radius: inherit; }
+    .weight-bars { display: grid; gap: var(--space-2); }
+    .weight-row { display: grid; grid-template-columns: 82px minmax(0,1fr) 48px; align-items: center; gap: var(--space-2); font-size: 13px; }
+    .weight-row .score-fill { background: var(--color-accent); }
+    .spatial-kpis { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); border-block: 1px solid var(--color-rule); }
+    .spatial-kpis .kpi { padding-inline: var(--space-3); }
+    .region-priority { color: var(--color-severe); font-weight: 650; }
+    .map-preview { min-height: 300px; display: grid; place-items: center; border: 1px dashed var(--color-rule); border-radius: var(--radius-md); background: var(--color-paper-2); text-align: center; padding: var(--space-5); }
+    .map-preview iframe { width: 100%; height: 540px; border: 0; border-radius: var(--radius-sm); background: var(--color-paper); }
+    .map-preview p { color: var(--color-muted); max-width: 50ch; margin: var(--space-2) auto 0; }
+    .steps { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 0; border-block: 1px solid var(--color-rule); }
+    .step { padding: var(--space-4) var(--space-4); border-right: 1px solid var(--color-rule); }
+    .step:first-child { padding-left: 0; }
+    .step:last-child { border-right: 0; }
+    .step b { display: block; margin-bottom: var(--space-1); }
+    .step span { color: var(--color-muted); font-size: 13px; }
+    .class-list { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: var(--space-3); }
+    .class-item { padding: var(--space-3) 0; border-top: 3px solid var(--class-color); }
+    .class-item strong { display: block; }
+    .class-item span { color: var(--color-muted); font-size: 13px; }
+    .footer { border-top: 1px solid var(--color-rule); padding: var(--space-5) 0 var(--space-6); color: var(--color-muted); font-size: 12px; }
+    .footer-inner { display: flex; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
+    .mono { font-family: var(--font-mono); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .status-message { min-height: 24px; color: var(--color-muted); font-size: 13px; }
+    @media (max-width: 900px) {
+      .grid-2, .grid-even, .prediction-layout { grid-template-columns: minmax(0,1fr); }
+      .kpi-row { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .kpi:nth-child(2) { border-right: 0; }
+      .kpi:nth-child(3), .kpi:nth-child(4) { border-top: 1px solid var(--color-rule); }
+      .kpi:nth-child(3) { padding-left: 0; }
+      .spatial-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .spatial-kpis .kpi:nth-child(2) { border-right: 0; }
+      .spatial-kpis .kpi:nth-child(3), .spatial-kpis .kpi:nth-child(4) { border-top: 1px solid var(--color-rule); }
+      .spatial-kpis .kpi:nth-child(3) { padding-left: 0; }
+      .steps { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .step:nth-child(2) { border-right: 0; }
+      .step:nth-child(3), .step:nth-child(4) { border-top: 1px solid var(--color-rule); }
+      .step:nth-child(3) { padding-left: 0; }
+    }
+    @media (max-width: 600px) {
+      .topbar-inner, .page, .footer-inner { width: min(100% - 28px, var(--container)); }
+      .tabs-inner { width: min(100% - 28px, var(--container)); }
+      .topbar-inner { min-height: 60px; }
+      .top-meta { max-width: 120px; font-size: 12px; }
+      main { padding-top: var(--space-5); }
+      .page-heading { display: grid; align-items: start; gap: var(--space-2); }
+      .kpi { padding: var(--space-3); }
+      .kpi:first-child { padding-left: 0; }
+      .well { padding: var(--space-4); }
+      .upload-grid, .class-list { grid-template-columns: minmax(0,1fr); }
+      .score-row { grid-template-columns: minmax(95px,1fr) 1.3fr 48px; gap: var(--space-2); }
+      .prob-row { grid-template-columns: 112px minmax(0,1fr) 52px; gap: var(--space-2); }
+      .steps { grid-template-columns: minmax(0,1fr); }
+      .step, .step:first-child, .step:nth-child(3) { padding: var(--space-3) 0; border-right: 0; border-bottom: 1px solid var(--color-rule); }
+      .step:last-child { border-bottom: 0; }
+      .map-preview iframe { height: 420px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="#overview" aria-label="GeoFusion home">
+          <strong>GeoFusion</strong><span>CVIAN damage assessment</span>
+        </a>
+        <div class="top-meta">College demonstration · saved experiment results</div>
+      </div>
+      <nav class="tabs" aria-label="Main sections" role="tablist">
+        <div class="tabs-inner">
+          <button class="tab" id="tab-overview" role="tab" aria-selected="true" aria-controls="page-overview" data-page-target="overview">Overview</button>
+          <button class="tab" id="tab-prediction" role="tab" aria-selected="false" aria-controls="page-prediction" data-page-target="prediction">Prediction explorer</button>
+          <button class="tab" id="tab-comparison" role="tab" aria-selected="false" aria-controls="page-comparison" data-page-target="comparison">Model comparison</button>
+          <button class="tab" id="tab-spatial" role="tab" aria-selected="false" aria-controls="page-spatial" data-page-target="spatial">Spatial results</button>
+          <button class="tab" id="tab-method" role="tab" aria-selected="false" aria-controls="page-method" data-page-target="method">Method</button>
+        </div>
+      </nav>
+    </header>
+
+    <main>
+      <!-- Overview uses the reported experiment metrics and names the saved-model distinction. -->
+      <section class="page" id="page-overview" role="tabpanel" aria-labelledby="tab-overview" data-page="overview">
+        <div class="page-heading">
+          <div>
+            <h1>Damage assessment from paired views</h1>
+            <p>Compare street-level and satellite evidence across the CVIAN damage classes.</p>
+          </div>
+          <button class="button" type="button" data-go="prediction" style="white-space:nowrap">Explore a saved prediction</button>
+        </div>
+
+        <div class="kpi-row" aria-label="Project summary">
+          <div class="kpi"><strong>4,121</strong><span>paired street and satellite records</span></div>
+          <div class="kpi"><strong>3</strong><span>damage severity classes</span></div>
+          <div class="kpi"><strong>73.75%</strong><span>adaptive Swin-Tiny test accuracy</span></div>
+          <div class="kpi"><strong>73.70%</strong><span>adaptive Swin-Tiny test Macro-F1</span></div>
+        </div>
+
+        <div class="grid-2">
+          <section class="well" aria-labelledby="fusion-heading">
+            <div style="display:flex;justify-content:space-between;align-items:start;gap:12px;flex-wrap:wrap">
+              <div><h2 id="fusion-heading">Selected multimodal result</h2><p class="section-note">Adaptive Swin-Tiny GeoFusion · 838 held-out test samples</p></div>
+              <span class="tag best">Best fusion Macro-F1 in this comparison</span>
+            </div>
+            <div class="score-list" aria-label="Top model scores">
+              <div class="score-row"><span class="score-label">Street Swin-Tiny</span><div class="score-track"><div class="score-fill" style="--score:76.13%;--bar-color:var(--color-minor)"></div></div><span class="score-value">76.13%</span></div>
+              <div class="score-row"><span class="score-label">Adaptive Swin-Tiny</span><div class="score-track"><div class="score-fill" style="--score:73.75%;--bar-color:var(--color-accent)"></div></div><span class="score-value">73.75%</span></div>
+              <div class="score-row"><span class="score-label">Three-branch Swin-Tiny</span><div class="score-track"><div class="score-fill" style="--score:72.67%;--bar-color:var(--color-moderate)"></div></div><span class="score-value">72.67%</span></div>
+              <div class="score-row"><span class="score-label">Cross-modal Swin-Tiny</span><div class="score-track"><div class="score-fill" style="--score:72.67%;--bar-color:var(--color-severe)"></div></div><span class="score-value">72.67%</span></div>
+            </div>
+            <p class="notice" style="margin:20px 0 0"><strong>How to read this:</strong> Street-only Swin-Tiny had the highest accuracy overall. Adaptive Swin-Tiny is the selected model when the demonstration requires both image modalities.</p>
+          </section>
+
+          <section class="well" aria-labelledby="weights-heading">
+            <h2 id="weights-heading">Adaptive modality reliability</h2>
+            <p class="section-note">Average weights over the 838 test predictions.</p>
+            <div class="weight-bars" style="margin-top:18px">
+              <div class="weight-row"><span>Street view</span><div class="score-track"><div class="score-fill" style="--score:60.12%"></div></div><strong class="score-value">60.12%</strong></div>
+              <div class="weight-row"><span>Satellite</span><div class="score-track"><div class="score-fill" style="--score:39.88%"></div></div><strong class="score-value">39.88%</strong></div>
+            </div>
+            <p class="notice" style="margin:18px 0 0">Weights vary by example. They describe how the fusion model weighted each modality, not the probability that a prediction is correct.</p>
+          </section>
+        </div>
+
+        <section aria-labelledby="class-heading">
+          <h2 id="class-heading">Damage classes</h2>
+          <div class="class-list">
+            <div class="class-item" style="--class-color:var(--color-minor)"><strong>Minor Damage</strong><span>Class 0 · 1,407 paired samples</span></div>
+            <div class="class-item" style="--class-color:var(--color-moderate)"><strong>Moderate Damage</strong><span>Class 1 · 1,538 paired samples</span></div>
+            <div class="class-item" style="--class-color:var(--color-severe)"><strong>Severe Damage</strong><span>Class 2 · 1,176 paired samples</span></div>
+          </div>
+        </section>
+      </section>
+
+      <!-- Prediction explorer uses saved test outputs; uploads are preview-only without a model API. -->
+      <section class="page" id="page-prediction" role="tabpanel" aria-labelledby="tab-prediction" data-page="prediction" hidden>
+        <div class="page-heading">
+          <div><h1>Prediction explorer</h1><p>Inspect saved predictions, class scores, and the adaptive model’s per-example weights.</p></div>
+          <span class="tag">Saved test outputs</span>
+        </div>
+        <div class="prediction-layout">
+          <section class="well" aria-labelledby="saved-example-heading">
+            <h2 id="saved-example-heading">Saved test example</h2>
+            <div class="field">
+              <label for="sample-select">Choose a test image ID</label>
+              <select id="sample-select"></select>
+            </div>
+            <div id="prediction-summary" style="margin-top:20px"></div>
+            <div class="notice" style="margin-top:16px"><strong>Confidence note:</strong> the displayed score is a softmax output. Some incorrect test predictions also received very high scores, so it is not calibrated certainty.</div>
+          </section>
+          <section class="well" aria-labelledby="prediction-detail-heading">
+            <h2 id="prediction-detail-heading">Class probabilities</h2>
+            <div id="probability-list" class="prob-list"></div>
+            <h3 style="margin-top:28px">Reliability weights</h3>
+            <div id="sample-weights" class="weight-bars"></div>
+          </section>
+        </div>
+        <section class="well" aria-labelledby="upload-heading">
+          <div style="display:flex;justify-content:space-between;align-items:start;gap:12px;flex-wrap:wrap">
+            <div><h2 id="upload-heading">Preview a new image pair</h2><p class="section-note">Upload previews work in this demo; live inference is not connected to the Colab checkpoint.</p></div>
+            <span class="tag">Preview only</span>
+          </div>
+          <div class="upload-grid">
+            <div class="upload-slot"><label for="street-upload">Street-level image</label><input id="street-upload" type="file" accept="image/*"><img id="street-preview" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='1'%3E%3C/svg%3E" alt="Street image preview" hidden></div>
+            <div class="upload-slot"><label for="satellite-upload">Satellite image</label><input id="satellite-upload" type="file" accept="image/*"><img id="satellite-preview" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='1'%3E%3C/svg%3E" alt="Satellite image preview" hidden></div>
+          </div>
+          <p id="upload-status" class="status-message" role="status" aria-live="polite">Choose images to preview them. No prediction will be generated from these uploads.</p>
+        </section>
+      </section>
+
+      <!-- Comparison table includes the reported cross-backbone metrics from the conversation. -->
+      <section class="page" id="page-comparison" role="tabpanel" aria-labelledby="tab-comparison" data-page="comparison" hidden>
+        <div class="page-heading">
+          <div><h1>Model comparison</h1><p>Reported test metrics across the backbones and model variants trained in the project.</p></div>
+          <span class="tag">Same 838-image test split in the reported runs</span>
+        </div>
+        <div class="toolbar">
+          <div class="field"><label for="backbone-filter">Filter by backbone</label><select id="backbone-filter"><option value="all">All backbones</option></select></div>
+          <div class="field"><label for="model-search">Find a model</label><input id="model-search" type="search" placeholder="Search model names"></div>
+          <div class="field"><label for="sort-metric">Sort by</label><select id="sort-metric"><option value="Macro_F1">Macro-F1</option><option value="Accuracy">Accuracy</option></select></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Backbone</th><th class="model-name">Model</th><th class="num">Accuracy</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">Macro-F1</th></tr></thead>
+            <tbody id="model-table-body"></tbody>
+          </table>
+        </div>
+        <p class="section-note">The best single-modality accuracy is Street Swin-Tiny at 76.13%. The best reported fusion Macro-F1 is Adaptive Swin-Tiny at 73.70%.</p>
+      </section>
+
+      <!-- Spatial page shows reported summaries and lets the presenter load the saved HTML map. -->
+      <section class="page" id="page-spatial" role="tabpanel" aria-labelledby="tab-spatial" data-page="spatial" hidden>
+        <div class="page-heading"><div><h1>Spatial results</h1><p>Explore adaptive-model predictions joined to CVIAN test locations.</p></div><span class="tag">838 georeferenced test records</span></div>
+        <div class="spatial-kpis">
+          <div class="kpi"><strong>297</strong><span>predicted severe locations</span></div>
+          <div class="kpi"><strong>7</strong><span>DBSCAN clusters</span></div>
+          <div class="kpi"><strong>12</strong><span>isolated severe locations</span></div>
+          <div class="kpi"><strong>429</strong><span>Gi* locations significant after FDR</span></div>
+        </div>
+        <div class="grid-even">
+          <section class="well">
+            <h2>High-priority regions</h2>
+            <p class="section-note">1 km grid summaries from the adaptive predictions.</p>
+            <div class="table-wrap"><table><thead><tr><th>Region</th><th class="num">Total</th><th class="num">Severe</th><th class="num">Severe share</th><th>Priority</th></tr></thead><tbody>
+              <tr><td>394_2923</td><td class="num">10</td><td class="num">8</td><td class="num">80.0%</td><td class="region-priority">Very High</td></tr>
+              <tr><td>396_2925</td><td class="num">52</td><td class="num">41</td><td class="num">78.8%</td><td class="region-priority">Very High</td></tr>
+              <tr><td>395_2924</td><td class="num">61</td><td class="num">43</td><td class="num">70.5%</td><td class="region-priority">Very High</td></tr>
+              <tr><td>393_2924</td><td class="num">10</td><td class="num">7</td><td class="num">70.0%</td><td class="region-priority">Very High</td></tr>
+              <tr><td>395_2925</td><td class="num">71</td><td class="num">49</td><td class="num">69.0%</td><td class="region-priority">Very High</td></tr>
+            </tbody></table></div>
+          </section>
+          <section class="well">
+            <h2>Open the interactive map</h2>
+            <p class="section-note">Load the saved Esri map HTML from your SwinTiny Drive folder.</p>
+            <div class="field"><label for="map-file">Select saved map HTML</label><input class="file-input" id="map-file" type="file" accept=".html,text/html"></div>
+            <p id="map-status" class="status-message" role="status" aria-live="polite">Choose the saved adaptive Swin-Tiny interactive map HTML file from the results folder.</p>
+            <div id="map-container" class="map-preview"><p>The selected interactive map will appear here.</p></div>
+          </section>
+        </div>
+        <div class="notice"><strong>Map interpretation:</strong> colored markers identify predicted classes; numbered circles group markers at the current zoom; the heat layer represents severe-prediction density. These are model predictions, not verified damage boundaries.</div>
+      </section>
+
+      <!-- Method page surfaces reproducible experiment facts supplied by the user. -->
+      <section class="page" id="page-method" role="tabpanel" aria-labelledby="tab-method" data-page="method" hidden>
+        <div class="page-heading"><div><h1>How the experiment was run</h1><p>The Swin-Tiny comparison uses paired CVIAN imagery and a sequence-aware held-out split.</p></div><span class="tag">Project method</span></div>
+        <div class="steps" aria-label="Experiment workflow">
+          <div class="step"><b>1. Pair imagery</b><span>4,121 street-level and satellite image pairs matched by image ID.</span></div>
+          <div class="step"><b>2. Split by sequence</b><span>3,283 fit and 838 test records; no sequence overlap.</span></div>
+          <div class="step"><b>3. Prepare images</b><span>CLAHE enhancement, resize to 224 × 224, ImageNet normalization.</span></div>
+          <div class="step"><b>4. Compare models</b><span>Street, satellite, cross-modal, adaptive, and three-branch experiments.</span></div>
+        </div>
+        <section>
+          <h2>Test-set class support</h2>
+          <div class="class-list">
+            <div class="class-item" style="--class-color:var(--color-minor)"><strong>Minor Damage | 238</strong><span>Adaptive F1 0.7245 | recall 0.7017</span></div>
+            <div class="class-item" style="--class-color:var(--color-moderate)"><strong>Moderate Damage | 296</strong><span>Adaptive F1 0.6678 | recall 0.6926</span></div>
+            <div class="class-item" style="--class-color:var(--color-severe)"><strong>Severe Damage | 304</strong><span>Adaptive F1 0.8186 | recall 0.8092</span></div>
+          </div>
+        </section>
+        <div class="grid-even">
+          <section class="well"><h2>Fusion variants</h2><p><strong>Cross-modal:</strong> combines street and satellite feature maps through attention.</p><p><strong>Adaptive:</strong> also learns a per-example reliability weight for each image modality.</p><p><strong>Three-branch:</strong> adds geographic features to the image branches.</p></section>
+          <section class="well"><h2>Read the scores carefully</h2><p>Accuracy is the share of correct predictions. Macro-F1 gives equal weight to the F1 score of each class. The softmax confidence shown for an example is not calibrated certainty.</p><p>The map and spatial analyses summarize predicted classes over the held-out test locations.</p></section>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer"><div class="footer-inner"><span>GeoFusion | CVIAN damage classification research demo</span><span>Saved experiment results | no live inference backend connected</span></div></footer>
+  </div>
+
+  <script>
+    // Reported model metrics from the user's experiment comparison table.
+    const models = [
+      ["SwinTiny","Street Swin-Tiny + CLAHE",0.761337,0.759508,0.758426,0.758847],
+      ["SwinTiny","Adaptive GeoFusion Swin-Tiny",0.737470,0.740605,0.734486,0.736967],
+      ["SwinTiny","Three-Branch GeoFusion Swin-Tiny",0.726730,0.736133,0.724766,0.728723],
+      ["SwinTiny","Cross-Modal GeoFusion Swin-Tiny",0.726730,0.734405,0.724373,0.728042],
+      ["SwinTiny","Satellite Swin-Tiny + CLAHE",0.553699,0.570916,0.555193,0.558417],
+      ["EfficientNetB2","Street EfficientNet-B2 + CLAHE",0.708800,0.707000,0.706500,0.706600],
+      ["EfficientNetB2","Adaptive GeoFusion EfficientNet-B2",0.708800,0.709900,0.705100,0.706500],
+      ["EfficientNetB2","Three-Branch GeoFusion EfficientNet-B2",0.708800,0.712300,0.702400,0.705500],
+      ["EfficientNetB2","Cross-Modal GeoFusion EfficientNet-B2",0.693300,0.695400,0.690500,0.692300],
+      ["EfficientNetB2","Satellite EfficientNet-B2 + CLAHE",0.572800,0.578800,0.571400,0.572500],
+      ["DenseNet121","Adaptive GeoFusion DenseNet-121",0.712411,0.706463,0.710304,0.705903],
+      ["DenseNet121","Cross-Modal GeoFusion DenseNet-121",0.701671,0.700183,0.698441,0.691204],
+      ["DenseNet121","Street DenseNet-121 + CLAHE",0.692100,0.695700,0.687700,0.681400],
+      ["DenseNet121","Three-Branch GeoFusion DenseNet-121",0.685000,0.681300,0.687500,0.664400],
+      ["DenseNet121","Satellite DenseNet-121 + CLAHE",0.585900,0.585000,0.582900,0.583200],
+      ["ResNeXt50_32x4d","Street ResNeXt-50 32x4d + CLAHE",0.700500,0.714500,0.697900,0.702500],
+      ["ResNeXt50_32x4d","Three-Branch GeoFusion ResNeXt-50 32x4d",0.699300,0.697100,0.692600,0.693800],
+      ["ResNeXt50_32x4d","Cross-Modal GeoFusion ResNeXt-50 32x4d",0.687400,0.688500,0.680500,0.682100],
+      ["ResNeXt50_32x4d","Adaptive GeoFusion ResNeXt-50 32x4d",0.652700,0.660000,0.646700,0.649600],
+      ["ResNeXt50_32x4d","Satellite ResNeXt-50 32x4d + CLAHE",0.578800,0.577000,0.580200,0.575300],
+      ["ResNet101","Three-Branch GeoFusion ResNet-101",0.702900,0.696000,0.699200,0.696200],
+      ["ResNet101","Adaptive GeoFusion ResNet-101",0.702900,0.694900,0.699400,0.695700],
+      ["ResNet101","Street ResNet-101 + CLAHE",0.692100,0.693900,0.684200,0.683900],
+      ["ResNet101","Cross-Modal GeoFusion ResNet-101",0.683800,0.681800,0.677700,0.676900],
+      ["ResNet101","Satellite ResNet-101 + CLAHE",0.533400,0.561000,0.537300,0.542900],
+      ["RemoteCLIP","Three-Branch GeoFusion RemoteCLIP RN50",0.630100,0.690800,0.628200,0.636500],
+      ["RemoteCLIP","Cross-Modal GeoFusion RemoteCLIP RN50",0.626500,0.643200,0.634400,0.634200],
+      ["RemoteCLIP","Adaptive GeoFusion RemoteCLIP RN50",0.620500,0.654300,0.619200,0.627700],
+      ["RemoteCLIP","Satellite RemoteCLIP RN50 + CLAHE",0.562100,0.568600,0.562800,0.541800],
+      ["RemoteCLIP","Street RemoteCLIP RN50 + CLAHE",0.506000,0.625200,0.535800,0.489400]
+    ].map(([backbone,name,accuracy,precision,recall,macroF1]) => ({backbone,name,accuracy,precision,recall,macroF1}));
+
+    // Saved adaptive test examples from the reported prediction CSV.
+    const examples = [
+      {id:"1000505234720283", actual:0, predicted:0, confidence:0.999990, probs:[0.9999902,0.00000746338,0.000002296403], weights:[0.621407,0.378593]},
+      {id:"1001869667654149", actual:0, predicted:1, confidence:0.999999, probs:[0.0000007812,0.9999989,0.00000028399], weights:[0.004095,0.995905]},
+      {id:"1002478297575507", actual:0, predicted:1, confidence:0.999999, probs:[0.00000072187,0.9999990,0.00000025639], weights:[0.013257,0.986743]},
+      {id:"1011237339644693", actual:0, predicted:0, confidence:0.999999, probs:[0.9999987,0.0000009794,0.0000003465], weights:[0.960343,0.039657]},
+      {id:"1019013942603259", actual:0, predicted:0, confidence:0.999999, probs:[0.9999990,0.0000006797,0.0000002711], weights:[0.954934,0.045066]},
+      {id:"1020868502405795", actual:0, predicted:0, confidence:0.999999, probs:[0.9999988,0.0000008056,0.0000003005], weights:[0.960369,0.039631]},
+      {id:"1025027341838476", actual:0, predicted:0, confidence:0.999999, probs:[0.9999989,0.0000006876,0.0000003033], weights:[0.956230,0.043770]},
+      {id:"104078525924854", actual:0, predicted:1, confidence:0.999993, probs:[0.000003250972,0.9999926,0.000004148531], weights:[0.106601,0.893399]},
+      {id:"1046582689642933", actual:0, predicted:1, confidence:0.999970, probs:[0.00002736961,0.9999700,0.000002719468], weights:[0.001141,0.998859]},
+      {id:"1046907673378220", actual:0, predicted:1, confidence:0.999999, probs:[0.000001174261,0.9999986,0.0000002904264], weights:[0.002656,0.997344]}
+    ];
+    const classNames = ["Minor Damage", "Moderate Damage", "Severe Damage"];
+    const classCss = ["class-minor", "class-moderate", "class-severe"];
+    const classColors = ["var(--color-minor)", "var(--color-moderate)", "var(--color-severe)"];
+
+    // Keep the selected app section in the URL hash for direct links and browser back.
+    const tabButtons = [...document.querySelectorAll("[data-page-target]")];
+    const pages = [...document.querySelectorAll("[data-page]")];
+    function showPage(pageName, updateHash = true) {
+      const allowed = pages.some(page => page.dataset.page === pageName);
+      const selected = allowed ? pageName : "overview";
+      pages.forEach(page => { page.hidden = page.dataset.page !== selected; });
+      tabButtons.forEach(tab => {
+        const active = tab.dataset.pageTarget === selected;
+        tab.setAttribute("aria-selected", String(active));
+        tab.tabIndex = active ? 0 : -1;
+      });
+      if (updateHash) history.replaceState(null, "", `#${selected}`);
+    }
+    tabButtons.forEach(tab => tab.addEventListener("click", () => showPage(tab.dataset.pageTarget)));
+    document.querySelectorAll("[data-go]").forEach(button => button.addEventListener("click", () => showPage(button.dataset.go)));
+    window.addEventListener("hashchange", () => showPage(location.hash.slice(1), false));
+    showPage(location.hash.slice(1) || "overview", false);
+
+    // Populate the comparison filter and render the reported model table.
+    const backboneFilter = document.getElementById("backbone-filter");
+    [...new Set(models.map(model => model.backbone))].forEach(backbone => {
+      const option = document.createElement("option"); option.value = backbone; option.textContent = backbone;
+      backboneFilter.append(option);
+    });
+    const modelBody = document.getElementById("model-table-body");
+    function renderModels() {
+      const filter = backboneFilter.value;
+      const query = document.getElementById("model-search").value.trim().toLowerCase();
+      const metric = document.getElementById("sort-metric").value === "Accuracy" ? "accuracy" : "macroF1";
+      const filtered = models.filter(model => (filter === "all" || model.backbone === filter) && model.name.toLowerCase().includes(query));
+      filtered.sort((a,b) => b[metric] - a[metric]);
+      modelBody.replaceChildren();
+      filtered.forEach(model => {
+        const tr = document.createElement("tr");
+        const isTopStreet = model.name === "Street Swin-Tiny + CLAHE";
+        const isTopFusion = model.name === "Adaptive GeoFusion Swin-Tiny";
+        tr.innerHTML = `<td>${model.backbone}</td><td class="model-name">${model.name}${isTopStreet ? ' <span class="tag best">top accuracy</span>' : ''}${isTopFusion ? ' <span class="tag best">top fusion Macro-F1</span>' : ''}</td><td class="num">${(model.accuracy*100).toFixed(2)}%</td><td class="num">${(model.precision*100).toFixed(2)}%</td><td class="num">${(model.recall*100).toFixed(2)}%</td><td class="num">${(model.macroF1*100).toFixed(2)}%</td>`;
+        modelBody.append(tr);
+      });
+    }
+    [backboneFilter, document.getElementById("model-search"), document.getElementById("sort-metric")].forEach(control => control.addEventListener("input", renderModels));
+    renderModels();
+
+    // Render a real saved prediction and its per-class scores and reliability weights.
+    const sampleSelect = document.getElementById("sample-select");
+    examples.forEach((example, index) => {
+      const option = document.createElement("option");
+      option.value = String(index);
+      option.textContent = `${example.id} · ${classNames[example.actual]} actual`;
+      sampleSelect.append(option);
+    });
+    function renderExample() {
+      const example = examples[Number(sampleSelect.value) || 0];
+      const correct = example.actual === example.predicted;
+      const result = document.getElementById("prediction-summary");
+      result.innerHTML = `<div class="result-line"><span>Image ID</span><strong class="mono">${example.id}</strong></div><div class="result-line"><span>Actual class</span><strong>${classNames[example.actual]}</strong></div><div class="result-line"><span>Predicted class</span><strong>${classNames[example.predicted]}</strong></div><div class="result-line"><span>Softmax score</span><strong>${(example.confidence*100).toFixed(2)}%</strong></div><div class="result-line"><span>Test outcome</span><strong style="color:${correct ? 'var(--color-positive)' : 'var(--color-negative)'}">${correct ? 'Correct' : 'Incorrect'}</strong></div>`;
+      const probs = document.getElementById("probability-list"); probs.replaceChildren();
+      example.probs.forEach((value, index) => {
+        const row = document.createElement("div"); row.className = "prob-row";
+        row.innerHTML = `<span class="class-mark ${classCss[index]}">${classNames[index]}</span><div class="prob-track"><div class="prob-fill" style="--prob:${Math.max(0,Math.min(100,value*100))}%;--prob-color:${classColors[index]}"></div></div><strong class="score-value">${(value*100).toFixed(2)}%</strong>`;
+        probs.append(row);
+      });
+      const weights = document.getElementById("sample-weights"); weights.replaceChildren();
+      [["Street", example.weights[0]], ["Satellite", example.weights[1]]].forEach(([label,value]) => {
+        const row = document.createElement("div"); row.className = "weight-row";
+        row.innerHTML = `<span>${label}</span><div class="score-track"><div class="score-fill" style="--score:${value*100}%"></div></div><strong class="score-value">${(value*100).toFixed(2)}%</strong>`;
+        weights.append(row);
+      });
+    }
+    sampleSelect.addEventListener("change", renderExample); renderExample();
+
+    // Preview uploaded images without implying that inference is connected.
+    function bindPreview(inputId, imageId) {
+      const input = document.getElementById(inputId); const image = document.getElementById(imageId);
+      input.addEventListener("change", () => {
+        const file = input.files && input.files[0];
+        if (!file) { image.hidden = true; image.removeAttribute("src"); return; }
+        image.src = URL.createObjectURL(file); image.hidden = false;
+        document.getElementById("upload-status").textContent = "Image preview loaded. This browser demo does not run the Colab checkpoint.";
+      });
+    }
+    bindPreview("street-upload", "street-preview");
+    bindPreview("satellite-upload", "satellite-preview");
+
+    // Let the presenter load and display the saved Folium HTML map from Drive.
+    document.getElementById("map-file").addEventListener("change", event => {
+      const file = event.target.files && event.target.files[0];
+      const container = document.getElementById("map-container");
+      const status = document.getElementById("map-status");
+      if (!file) return;
+      if (!file.name.toLowerCase().endsWith(".html")) {
+        status.textContent = "Choose the saved .html map file.";
+        return;
+      }
+      const oldFrame = container.querySelector("iframe");
+      if (oldFrame && oldFrame.src.startsWith("blob:")) URL.revokeObjectURL(oldFrame.src);
+      const frame = document.createElement("iframe");
+      frame.title = "Adaptive Swin-Tiny interactive spatial results map";
+      frame.setAttribute("sandbox", "allow-scripts");
+      frame.src = URL.createObjectURL(file);
+      container.replaceChildren(frame);
+      status.textContent = `Showing ${file.name}`;
+    });
+  </script>
+</body>
+</html>
+

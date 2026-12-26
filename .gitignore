@@ -1,0 +1,27 @@
+# Python & environment
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+geofusion_app/.venv/
+.env
+geofusion_app/.env
+
+# Local runtime state, SQLite database, uploads, logs, and >100 MB checkpoints
+geofusion_app/instance/
+
+# Bulk batch image pairs (431 MB) — metadata CSVs and instructions remain tracked
+geofusion_app/spatial_upload_source/batch_*/
+
+# Scratch, temporary build, and duplicate archive/shortcut artifacts
+tmp/
+work/
+.deck_build/
+.docx_analysis_render/
+outputs/
+*.lnk
+CVIAN_demo_image_pairs.zip
+
+# OS files
+.DS_Store
+Thumbs.db

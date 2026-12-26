@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+.venv/
+instance/
+spatial_upload_source/batch_*/
+.env
